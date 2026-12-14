@@ -31,13 +31,15 @@ const assets = {
     cylinder: createMesh(gl, createCylinder()),
     plane: createMesh(gl, createPlane()),
   },
+  // 이미지 소스는 texture-data.js 의 data URI (textures/*.png 와 같은 이미지).
+  // file:// 로 열어도 cross-origin 제한 없이 텍스처가 로드된다.
   textures: {
-    ground: createTexture(gl, 'textures/ground.png', [80, 105, 50]),
-    camo: createTexture(gl, 'textures/camo.png', [80, 90, 50]),
-    metal: createTexture(gl, 'textures/metal.png', [100, 100, 100]),
-    wood: createTexture(gl, 'textures/wood.png', [140, 100, 60]),
+    ground: createTexture(gl, TEXTURE_DATA.ground, [80, 105, 50]),
+    camo: createTexture(gl, TEXTURE_DATA.camo, [80, 90, 50]),
+    metal: createTexture(gl, TEXTURE_DATA.metal, [100, 100, 100]),
+    wood: createTexture(gl, TEXTURE_DATA.wood, [140, 100, 60]),
     // 표적은 한 장만 붙이므로 CLAMP_TO_EDGE
-    target: createTexture(gl, 'textures/target.png', [220, 60, 50], { repeat: false }),
+    target: createTexture(gl, TEXTURE_DATA.target, [220, 60, 50], { repeat: false }),
   },
   materials: MATERIALS,
 };

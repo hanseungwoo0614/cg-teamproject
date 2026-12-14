@@ -189,13 +189,45 @@ def make_wood():
     return px
 
 
+def write_texture_data_js(names):
+    """
+    PNG 를 base64 data URI 로 바꿔 src/texture-data.js 에 저장한다.
+
+    index.html 을 더블클릭(file://)으로 열면 브라우저가 로컬 PNG 를 cross-origin 으로 취급해
+    WebGL 이 텍스처 업로드를 거부한다. data URI 는 이 제한을 받지 않으므로
+    서버 없이 열어도 텍스처가 정상적으로 보인다.
+    """
+    import base64
+
+    lines = [
+        "'use strict';",
+        "",
+        "// 자동 생성 파일 (tools/make_textures.py) - 직접 수정하지 마세요.",
+        "// textures/*.png 를 data URI 로 담아 file:// 로 열어도 텍스처가 로드되게 한다.",
+        "const TEXTURE_DATA = {",
+    ]
+    for name in names:
+        with open(os.path.join(OUT_DIR, name + ".png"), "rb") as f:
+            b64 = base64.b64encode(f.read()).decode("ascii")
+        lines.append(f"  {name}: 'data:image/png;base64,{b64}',")
+    lines.append("};")
+    lines.append("")
+
+    path = os.path.join(OUT_DIR, "..", "src", "texture-data.js")
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines))
+    print("saved", os.path.normpath(path))
+
+
 if __name__ == "__main__":
     os.makedirs(OUT_DIR, exist_ok=True)
-    for name, fn in [
+    textures = [
         ("ground", make_ground),
         ("camo", make_camo),
         ("metal", make_metal),
         ("target", make_target),
         ("wood", make_wood),
-    ]:
+    ]
+    for name, fn in textures:
         save_png(os.path.join(OUT_DIR, name + ".png"), fn())
+    write_texture_data_js([name for name, _ in textures])

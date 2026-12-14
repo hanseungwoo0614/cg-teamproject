@@ -4,16 +4,19 @@ WebGL2로 만든 인터랙티브 3D 탱크 사격장입니다. Three.js는 쓰�
 
 ## 실행 방법
 
-텍스처 이미지를 불러오기 때문에 `index.html`을 더블클릭하면 안 되고, 로컬 서버로 열어야 합니다.
+`index.html` 을 더블클릭해서 Chrome / Edge 로 열면 됩니다. 별도 서버가 필요 없습니다.
+
+로컬 서버로 열어도 똑같이 동작합니다.
 
 ```bash
 # 이 폴더(텀프로젝트)에서
 py -m http.server 8000        # 또는 python3 -m http.server 8000
 ```
 
-브라우저에서 `http://localhost:8000` 에 접속합니다.
+> **텍스처를 data URI 로 넣은 이유:** `file://` 로 열면 브라우저가 로컬 PNG 를 cross-origin 으로 보고 WebGL 텍스처 업로드를 막습니다. 그래서 텍스처 없이 단색으로만 보입니다.
+> 그래서 `textures/*.png` 를 base64 data URI 로 바꾼 `src/texture-data.js` 를 대신 불러옵니다.
 
-텍스처를 다시 만들려면 `py tools/make_textures.py` 를 실행합니다.
+텍스처를 다시 만들려면 `py tools/make_textures.py` 를 실행합니다. PNG 와 `src/texture-data.js` 가 함께 갱신됩니다.
 
 ## 조작 키
 
@@ -32,6 +35,7 @@ py -m http.server 8000        # 또는 python3 -m http.server 8000
 ```
 index.html               캔버스, HUD, 조준경 오버레이, 스크립트 로드 순서
 lib/gl-matrix-min.js     HW1 에서 사용한 행렬 라이브러리
+src/texture-data.js      텍스처 PNG 를 담은 data URI (자동 생성)
 src/gl-utils.js          셰이더·프로그램·텍스처·메시(VAO) 생성
 src/geometry.js          큐브(24정점) · 구 · 원기둥 · 평면 메시
 src/shaders.js           정점 / 프래그먼트 셰이더 (Phong + 안개)
