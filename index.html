@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>탱크 포격 훈련장 - CG Term Project</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #9dbcdc; }
+    #glCanvas { display: block; width: 100vw; height: 100vh; }
+    .hud {
+      position: fixed; font: 13px/1.6 "Malgun Gothic", sans-serif; color: #fff;
+      background: rgba(20, 24, 18, 0.62); border-radius: 6px; padding: 10px 14px;
+      pointer-events: none; user-select: none; z-index: 2;
+    }
+    #help { left: 14px; top: 14px; }
+    #help b { color: #e8d27a; }
+    #status { right: 14px; top: 14px; font-size: 15px; }
+    #crosshair {
+      display: none; position: fixed; left: 50%; top: 50%; width: 90px; height: 90px;
+      transform: translate(-50%, -50%); pointer-events: none;
+    }
+    #scope {
+      display: none; position: fixed; inset: 0; pointer-events: none;
+      background: radial-gradient(circle at center, transparent 34vh, rgba(0,0,0,0.85) 35vh);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="glCanvas"></canvas>
+
+  <div id="help" class="hud">
+    <b>W / S</b> 전진 · 후진 &nbsp; <b>A / D</b> 차체 회전<br>
+    <b>← / →</b> 포탑 회전 &nbsp; <b>↑ / ↓</b> 포신 각도<br>
+    <b>1 / 2 / 3</b> 또는 <b>C</b> 시점 전환<br>
+    <b>마우스 드래그 · 휠</b> 전체 조망 회전 · 줌<br>
+    <b>Space</b> 발사 <i>(팀원 A 구현 예정)</i>
+  </div>
+  <div id="status" class="hud">시점: <span id="cameraMode"></span></div>
+
+  <div id="scope"></div>
+  <svg id="crosshair" viewBox="0 0 90 90">
+    <g stroke="#ff3a2a" stroke-width="2" fill="none">
+      <circle cx="45" cy="45" r="18"/>
+      <line x1="45" y1="0" x2="45" y2="32"/><line x1="45" y1="58" x2="45" y2="90"/>
+      <line x1="0" y1="45" x2="32" y2="45"/><line x1="58" y1="45" x2="90" y2="45"/>
+    </g>
+  </svg>
+
+  <!-- 행렬 라이브러리: HW1 에서 사용한 gl-matrix (Three.js 아님) -->
+  <script src="lib/gl-matrix-min.js"></script>
+
+  <script src="src/gl-utils.js"></script>
+  <script src="src/geometry.js"></script>
+  <script src="src/shaders.js"></script>
+  <script src="src/camera.js"></script>
+  <script src="src/tank.js"></script>
+  <script src="src/scene.js"></script>
+  <script src="src/features/fire.js"></script>
+  <script src="src/features/interaction.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>

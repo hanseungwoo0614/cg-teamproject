@@ -1,0 +1,77 @@
+# 탱크 포격 훈련장 (CG Term Project)
+
+WebGL2로 만든 인터랙티브 3D 탱크 사격장입니다. Three.js는 쓰지 않고, 행렬 연산에만 HW1에서 쓴 gl-matrix를 사용합니다.
+
+## 실행 방법
+
+텍스처 이미지를 불러오기 때문에 `index.html`을 더블클릭하면 안 되고, 로컬 서버로 열어야 합니다.
+
+```bash
+# 이 폴더(텀프로젝트)에서
+py -m http.server 8000        # 또는 python3 -m http.server 8000
+```
+
+브라우저에서 `http://localhost:8000` 에 접속합니다.
+
+텍스처를 다시 만들려면 `py tools/make_textures.py` 를 실행합니다.
+
+## 조작 키
+
+| 키 | 동작 |
+|---|---|
+| W / S | 전진 / 후진 |
+| A / D | 차체 좌 / 우 회전 |
+| ← / → | 포탑 회전 |
+| ↑ / ↓ | 포신 각도 (-5° ~ 25°) |
+| 1 / 2 / 3, C | 시점 전환 (3인칭 추적 / 포수 조준경 / 전체 조망) |
+| 마우스 드래그, 휠 | 전체 조망 모드에서 카메라 회전, 줌 |
+| Space | 포탄 발사 *(팀원 A 구현 예정)* |
+
+## 파일 구조
+
+```
+index.html               캔버스, HUD, 조준경 오버레이, 스크립트 로드 순서
+lib/gl-matrix-min.js     HW1 에서 사용한 행렬 라이브러리
+src/gl-utils.js          셰이더·프로그램·텍스처·메시(VAO) 생성
+src/geometry.js          큐브(24정점) · 구 · 원기둥 · 평면 메시
+src/shaders.js           정점 / 프래그먼트 셰이더 (Phong + 안개)
+src/camera.js            lookAt, perspective, 3가지 시점
+src/tank.js              탱크 상태, 키 입력, 계층적 변환, 그리기
+src/scene.js             바닥 · 표적 · 상자 · 방벽, 재질과 광원 값
+src/features/fire.js         [팀원 A] 자유 기능 (뼈대만 있음)
+src/features/interaction.js  [팀원 B] 자유 기능 (뼈대만 있음)
+src/main.js              초기화, 입력, 렌더 루프
+textures/                생성한 텍스처 (ground, camo, metal, wood, target)
+tools/make_textures.py   텍스처 생성 스크립트
+```
+
+## 필수 조건 반영 위치
+
+| # | 조건 | 구현 위치 |
+|---|---|---|
+| 1 | N(=2)개 이상 객체 | 탱크, 표적 6개, 나무 상자, 콘크리트 방벽 (`tank.js`, `scene.js`) |
+| 2 | 계층적 변환 | 차체 → 포탑 → 포신, 차체 → 바퀴 10개, 표적 받침 → 경첩 → 표적판 (`tank.js` `buildMatrices`, `draw`) |
+| 3 | 키보드 입력 | 누르고 있는 키를 `Set` 에 담아 매 프레임 `dt` 만큼 갱신 (`main.js`, `tank.js` `update`) |
+| 4 | 이미지 텍스처링 | 바닥은 `REPEAT` + UV 40배 반복 + mipmap(`LINEAR_MIPMAP_LINEAR`), 표적은 `CLAMP_TO_EDGE` (`gl-utils.js` `createTexture`) |
+| 5 | Phong 라이팅 | ambient + diffuse + specular, 재질별 계수 (금속 ks 0.9 / shininess 64, 흙 ks 0.02) (`shaders.js`, `scene.js` `MATERIALS`) |
+| 6 | 시점 전환 / 카메라 이동 | 3인칭 추적(지수 보간), 포신 좌표계에 붙은 조준경(FOV 22°), 마우스 궤도 카메라 (`camera.js`) |
+| 7 | 자유 기능 N개 | 팀원 A `features/fire.js`, 팀원 B `features/interaction.js` |
+
+## HW 코드 재사용 내역 (보고서 "AI 활용 / 외부 자료"용)
+
+- **HW1:** `drawRobotArm()` 의 계층 구조 패턴(frame 은 clone 으로 이어 붙이고 scale 은 geometry 에만 적용) → `tank.js`. `lookAt`, `perspective`, `clearDepth(0)` + `depthFunc(GREATER)` 깊이 규칙 → `camera.js`, `main.js`. gl-matrix 라이브러리.
+- **HW2:** `createSphere` → `geometry.js`. `createShader`, `createProgram`, `createTexture` → `gl-utils.js` (REPEAT·mipmap 추가). Ambient + Diffuse 셰이더 → `shaders.js` (specular, normal matrix 추가). `cameraMode` 분기와 `requestAnimationFrame` 루프 → `camera.js`, `main.js`.
+- **새로 작성:** 법선과 UV가 있는 24정점 큐브, 원기둥, 평면, Phong specular, normal matrix, 3인칭 보간 카메라, 조준경 카메라, 텍스처 생성 스크립트.
+- **AI 활용:** Claude(Claude Code)로 프로젝트 뼈대(위 파일들)를 생성했습니다. 보고서에는 팀원별로 실제 사용 범위와 직접 수정한 내용을 정확히 적어야 합니다.
+
+## 외부 자료
+
+- gl-matrix 3.4.3 (MIT License) - HW1 에서 제공된 파일
+- 텍스처: `tools/make_textures.py` 로 직접 생성 (외부 이미지 없음)
+- 외부 3D 모델: 사용하지 않음 (허용 1개 남아 있음)
+
+## 남은 작업 (TODO)
+
+- [ ] 팀원 A: Space로 포탄 발사(포물선), 표적 명중 판정, 표적 쓰러짐 (`target.fall` 0 → 1)
+- [ ] 팀원 B: 마우스로 표적 선택·이동 또는 낮/밤 전환 + 전조등 스포트라이트
+- [ ] 시연 영상 (30초 ~ 1분), 보고서 PDF
