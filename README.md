@@ -29,6 +29,8 @@ py -m http.server 8000        # 또는 python3 -m http.server 8000
 | 1 / 2 / 3, C | 시점 전환 (3인칭 추적 / 포수 조준경 / 전체 조망) |
 | 마우스 드래그, 휠 | 전체 조망 모드에서 카메라 회전, 줌 |
 | Space | 포탄 발사 *(팀원 A 구현 예정)* |
+| N | 낮 / 밤 전환 (2초 동안 서서히) |
+| L | 전조등 켜기 / 끄기 |
 
 ## 파일 구조
 
@@ -43,7 +45,7 @@ src/camera.js            lookAt, perspective, 3가지 시점
 src/tank.js              탱크 상태, 키 입력, 계층적 변환, 그리기
 src/scene.js             바닥 · 표적 · 상자 · 방벽, 재질과 광원 값
 src/features/fire.js         [팀원 A] 자유 기능 (뼈대만 있음)
-src/features/interaction.js  [팀원 B] 자유 기능 (뼈대만 있음)
+src/features/lighting.js     [팀원 B] 자유 기능: 낮/밤 전환 + 전조등 스포트라이트
 src/main.js              초기화, 입력, 렌더 루프
 textures/                생성한 텍스처 (ground, camo, metal, wood, target)
 tools/make_textures.py   텍스처 생성 스크립트
@@ -59,7 +61,7 @@ tools/make_textures.py   텍스처 생성 스크립트
 | 4 | 이미지 텍스처링 | 바닥은 `REPEAT` + UV 40배 반복 + mipmap(`LINEAR_MIPMAP_LINEAR`), 표적은 `CLAMP_TO_EDGE` (`gl-utils.js` `createTexture`) |
 | 5 | Phong 라이팅 | ambient + diffuse + specular, 재질별 계수 (금속 ks 0.9 / shininess 64, 흙 ks 0.02) (`shaders.js`, `scene.js` `MATERIALS`) |
 | 6 | 시점 전환 / 카메라 이동 | 3인칭 추적(지수 보간), 포신 좌표계에 붙은 조준경(FOV 22°), 마우스 궤도 카메라 (`camera.js`) |
-| 7 | 자유 기능 N개 | 팀원 A `features/fire.js`, 팀원 B `features/interaction.js` |
+| 7 | 자유 기능 N개 | 팀원 A `features/fire.js` (포탄 발사), 팀원 B `features/lighting.js` (낮/밤 + 전조등) |
 
 ## HW 코드 재사용 내역 (보고서 "AI 활용 / 외부 자료"용)
 
@@ -67,6 +69,16 @@ tools/make_textures.py   텍스처 생성 스크립트
 - **HW2:** `createSphere` → `geometry.js`. `createShader`, `createProgram`, `createTexture` → `gl-utils.js` (REPEAT·mipmap 추가). Ambient + Diffuse 셰이더 → `shaders.js` (specular, normal matrix 추가). `cameraMode` 분기와 `requestAnimationFrame` 루프 → `camera.js`, `main.js`.
 - **새로 작성:** 법선과 UV가 있는 24정점 큐브, 원기둥, 평면, Phong specular, normal matrix, 3인칭 보간 카메라, 조준경 카메라, 텍스처 생성 스크립트.
 - **AI 활용:** Claude(Claude Code)로 프로젝트 뼈대(위 파일들)를 생성했습니다. 보고서에는 팀원별로 실제 사용 범위와 직접 수정한 내용을 정확히 적어야 합니다.
+
+## 팀원 B 자유 기능: 낮/밤 전환 + 전조등
+
+- **N 낮/밤:** `LIGHTING` 의 태양빛·주변광·하늘색·안개 거리를 낮 값과 밤 값(`NIGHT_PRESET`) 사이에서 2초 동안 smoothstep 으로 보간합니다.
+- **L 전조등:** 차체 앞 좌/우에 스포트라이트 2개를 둡니다 (`shaders.js` 의 `uSpotPos[2]`, `uSpotDir[2]`).
+  - 원뿔 판정: 광원→표면 방향과 전조등 방향의 cos 값을 안쪽(13°)·바깥(24°) cutoff 사이에서 `smoothstep` → 가장자리가 부드럽게 흐려집니다.
+  - 거리 감쇠: `1 / (1 + 0.045·d + 0.0075·d²)`
+  - 각 전조등에도 태양과 같은 Phong 식(diffuse + specular)을 적용합니다.
+- **계층 변환 활용:** 전조등 위치·방향을 차체 local 좌표로 정의하고 `tank.rootMatrix` 로 world 좌표로 바꿉니다. 위치는 점(w=1), 방향은 벡터(w=0)로 변환해서 탱크가 움직이고 돌면 빛도 따라갑니다. 램프 모형도 차체의 자식으로 그립니다.
+- **켜고 끄기:** 밝기를 0.25초 동안 서서히 바꾸고, 켜진 동안 렌즈는 조명 계산 없이(unlit) 밝게 그립니다.
 
 ## 외부 자료
 
@@ -77,5 +89,5 @@ tools/make_textures.py   텍스처 생성 스크립트
 ## 남은 작업 (TODO)
 
 - [ ] 팀원 A: Space로 포탄 발사(포물선), 표적 명중 판정, 표적 쓰러짐 (`target.fall` 0 → 1)
-- [ ] 팀원 B: 마우스로 표적 선택·이동 또는 낮/밤 전환 + 전조등 스포트라이트
+- [x] 팀원 B: 낮/밤 전환 + 전조등 스포트라이트
 - [ ] 시연 영상 (30초 ~ 1분), 보고서 PDF

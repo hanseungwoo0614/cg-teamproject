@@ -63,6 +63,17 @@ uniform float uKs;
 uniform float uShininess;
 uniform bool  uUnlit;        // 조명 미적용 (하늘, 이펙트 등)
 
+// [팀원 B 자유 기능] 전조등 스포트라이트 2개 (좌/우)
+//  - 원뿔(cutoff) 안쪽만 밝히고, 가장자리는 smoothstep 으로 부드럽게
+//  - 거리 감쇠: 1 / (1 + k1·d + k2·d²)
+uniform float uSpotIntensity;   // 0 = 꺼짐, 1 = 켜짐 (켜고 끌 때 서서히 변함)
+uniform vec3  uSpotPos[2];      // 전조등 위치 (world)
+uniform vec3  uSpotDir[2];      // 전조등이 비추는 방향 (world, 단위 벡터)
+uniform vec3  uSpotColor;
+uniform float uSpotCosInner;    // cos(안쪽 각도): 이 안은 100% 밝기
+uniform float uSpotCosOuter;    // cos(바깥 각도): 이 밖은 0%
+uniform vec2  uSpotAtten;       // (k1, k2)
+
 // 안개 (원근감)
 uniform vec3  uFogColor;
 uniform float uFogNear;
@@ -90,8 +101,28 @@ void main() {
   float spec = NdotL > 0.0 ? pow(max(dot(R, V), 0.0), uShininess) : 0.0;
   vec3 specular = uKs * spec * uLightColor;
 
-  // TODO (팀원 B 자유 기능 후보): 전조등 스포트라이트 / 야간 모드를 여기에 더한다.
   vec3 color = ambient + diffuse + specular;
+
+  // [팀원 B] 전조등: 광원마다 같은 Phong 식에 (원뿔 계수 × 거리 감쇠)를 곱해서 더한다.
+  if (uSpotIntensity > 0.0) {
+    for (int i = 0; i < 2; i++) {
+      vec3 toLight = uSpotPos[i] - vWorldPos;
+      float d = length(toLight);
+      vec3 Ls = toLight / d;
+
+      // 광원 → 표면 방향과 전조등 방향 사이 각도의 cos 로 원뿔 안쪽인지 판정
+      float cosTheta = dot(-Ls, normalize(uSpotDir[i]));
+      float cone = smoothstep(uSpotCosOuter, uSpotCosInner, cosTheta);
+      if (cone <= 0.0) continue;
+
+      float atten = 1.0 / (1.0 + uSpotAtten.x * d + uSpotAtten.y * d * d);
+      float NdotLs = max(dot(N, Ls), 0.0);
+      float specS = NdotLs > 0.0 ? pow(max(dot(reflect(-Ls, N), V), 0.0), uShininess) : 0.0;
+
+      vec3 spot = (uKd * NdotLs * base + uKs * specS) * uSpotColor;
+      color += spot * cone * atten * uSpotIntensity;
+    }
+  }
 
   float fog = smoothstep(uFogNear, uFogFar, distance(uCameraPos, vWorldPos));
   outColor = vec4(mix(color, uFogColor, fog), 1.0);

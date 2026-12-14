@@ -32,9 +32,10 @@
     <b>← / →</b> 포탑 회전 &nbsp; <b>↑ / ↓</b> 포신 각도<br>
     <b>1 / 2 / 3</b> 또는 <b>C</b> 시점 전환<br>
     <b>마우스 드래그 · 휠</b> 전체 조망 회전 · 줌<br>
-    <b>Space</b> 발사 <i>(팀원 A 구현 예정)</i>
+    <b>Space</b> 발사 <i>(팀원 A 구현 예정)</i><br>
+    <b>N</b> 낮 / 밤 전환 &nbsp; <b>L</b> 전조등 켜기 / 끄기
   </div>
-  <div id="status" class="hud">시점: <span id="cameraMode"></span></div>
+  <div id="status" class="hud">시점: <span id="cameraMode"></span><br><span id="lightStatus"></span></div>
 
   <div id="scope"></div>
   <svg id="crosshair" viewBox="0 0 90 90">
@@ -56,7 +57,7 @@
   <script src="src/tank.js"></script>
   <script src="src/scene.js"></script>
   <script src="src/features/fire.js"></script>
-  <script src="src/features/interaction.js"></script>
+  <script src="src/features/lighting.js"></script>
   <script src="src/main.js"></script>
 </body>
 </html>

@@ -77,6 +77,7 @@ const renderer = {
 // 장면 객체
 // ---------------------------------------------------------------------------
 const tank = new Tank();
+LightingFeature.init(gl, program);
 const scene = new Scene();
 const camera = new Camera();
 
@@ -110,30 +111,23 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyC') setCameraMode((camera.mode + 1) % 3);
 
   FireFeature.onKeyDown(e.code, tank, scene);
-  InteractionFeature.onKeyDown(e.code, tank, scene);
+  LightingFeature.onKeyDown(e.code);
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
 
 // 마우스: 전체 조망 모드에서 드래그 = 카메라 회전, 휠 = 줌.
-// 거의 움직이지 않고 뗀 경우는 "클릭"으로 보고 팀원 B 기능에 넘긴다.
 let drag = null;
 canvas.addEventListener('mousedown', (e) => {
-  drag = { x: e.clientX, y: e.clientY, moved: 0 };
+  drag = { x: e.clientX, y: e.clientY };
 });
 window.addEventListener('mousemove', (e) => {
   if (!drag) return;
-  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-  drag.moved += Math.abs(dx) + Math.abs(dy);
+  camera.orbit(e.clientX - drag.x, e.clientY - drag.y);
   drag.x = e.clientX;
   drag.y = e.clientY;
-  camera.orbit(dx, dy);
 });
-window.addEventListener('mouseup', (e) => {
-  if (drag && drag.moved < 4) {
-    const rect = canvas.getBoundingClientRect();
-    InteractionFeature.onClick(e.clientX - rect.left, e.clientY - rect.top, camera, scene);
-  }
+window.addEventListener('mouseup', () => {
   drag = null;
 });
 canvas.addEventListener('wheel', (e) => {
@@ -170,7 +164,7 @@ function frame(now) {
   // --- update ---
   tank.update(dt, keys);
   FireFeature.update(dt, tank, scene);
-  InteractionFeature.update(dt, tank, scene);
+  LightingFeature.update(dt, tank);
   camera.update(dt, tank);
 
   // --- draw ---
@@ -188,11 +182,12 @@ function frame(now) {
   gl.uniform3fv(U.uFogColor, LIGHTING.skyColor);
   gl.uniform1f(U.uFogNear, LIGHTING.fogNear);
   gl.uniform1f(U.uFogFar, LIGHTING.fogFar);
+  LightingFeature.applyUniforms(); // [팀원 B] 전조등 스포트라이트 uniform
 
   scene.draw(renderer, assets);
   tank.draw(renderer, assets);
   FireFeature.draw(renderer, assets);
-  InteractionFeature.draw(renderer, assets);
+  LightingFeature.draw(renderer, assets);
 
   requestAnimationFrame(frame);
 }
