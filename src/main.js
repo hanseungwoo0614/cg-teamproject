@@ -78,6 +78,7 @@ const renderer = {
 // ---------------------------------------------------------------------------
 const tank = new Tank();
 LightingFeature.init(gl, program);
+Minimap.init();
 const scene = new Scene();
 const camera = new Camera();
 
@@ -96,6 +97,7 @@ function setCameraMode(mode) {
   hudMode.textContent = `${mode + 1}. ${CAMERA_MODES[mode]}`;
   crosshair.style.display = mode === 1 ? 'block' : 'none';
   scope.style.display = mode === 1 ? 'block' : 'none';
+  Minimap.setSuppressed(mode === 1);
 }
 
 window.addEventListener('keydown', (e) => {
@@ -112,6 +114,7 @@ window.addEventListener('keydown', (e) => {
 
   FireFeature.onKeyDown(e.code, tank, scene);
   LightingFeature.onKeyDown(e.code);
+  Minimap.onKeyDown(e.code);
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
@@ -188,6 +191,9 @@ function frame(now) {
   tank.draw(renderer, assets);
   FireFeature.draw(renderer, assets);
   LightingFeature.draw(renderer, assets);
+
+  // 미니맵: 같은 장면을 작은 viewport 에 직교 투영으로 한 번 더 그린다.
+  Minimap.render(gl, U, renderer, assets, scene, tank);
 
   requestAnimationFrame(frame);
 }
