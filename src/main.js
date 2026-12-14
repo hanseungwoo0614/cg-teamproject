@@ -94,7 +94,7 @@ const scope = document.getElementById('scope');
 
 function setCameraMode(mode) {
   camera.setMode(mode);
-  hudMode.textContent = `${mode + 1}. ${CAMERA_MODES[mode]}`;
+  hudMode.textContent = `${CAMERA_MODES[mode]} (${mode + 1}/${CAMERA_MODES.length})`;
   crosshair.style.display = mode === 1 ? 'block' : 'none';
   scope.style.display = mode === 1 ? 'block' : 'none';
   Minimap.setSuppressed(mode === 1);
@@ -107,10 +107,8 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat) return; // 키를 누르고 있을 때 반복 이벤트는 무시 (keys 로 처리)
   keys.add(e.code);
 
-  if (e.code === 'Digit1') setCameraMode(0);
-  if (e.code === 'Digit2') setCameraMode(1);
-  if (e.code === 'Digit3') setCameraMode(2);
-  if (e.code === 'KeyC') setCameraMode((camera.mode + 1) % 3);
+  // C: 3인칭 추적 → 포수 조준경 → 전체 조망 → 다시 3인칭 순서로 전환
+  if (e.code === 'KeyC') setCameraMode((camera.mode + 1) % CAMERA_MODES.length);
 
   FireFeature.onKeyDown(e.code, tank, scene);
   LightingFeature.onKeyDown(e.code);
