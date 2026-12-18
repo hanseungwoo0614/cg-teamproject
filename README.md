@@ -28,7 +28,9 @@ py -m http.server 8000        # 또는 python3 -m http.server 8000
 | ↑ / ↓ | 포신 각도 (-5° ~ 25°) |
 | C | 시점 전환: 3인칭 추적 → 포수 조준경 → 전체 조망 순서로 돌아감 |
 | 마우스 드래그, 휠 | 전체 조망 모드에서 카메라 회전, 줌 |
-| Space | 포탄 발사 *(팀원 A 구현 예정)* |
+| Space | 포탄 발사 (재장전 0.8초) |
+| R | 쓰러진 표적 다시 세우기 |
+| T | 탄도 예측선 켜기 / 끄기 |
 | N | 낮 / 밤 전환 (2초 동안 서서히) |
 | L | 전조등 켜기 / 끄기 |
 | M | 미니맵 켜기 / 끄기 |
@@ -46,8 +48,9 @@ src/camera.js            lookAt, perspective, 3가지 시점
 src/minimap.js           미니맵: 직교 투영 + 두 번째 viewport
 src/tank.js              탱크 상태, 키 입력, 계층적 변환, 그리기
 src/scene.js             바닥 · 표적 · 상자 · 방벽, 재질과 광원 값
-src/features/fire.js         [팀원 A] 자유 기능 (뼈대만 있음)
-src/features/lighting.js     [팀원 B] 자유 기능: 낮/밤 전환 + 전조등 스포트라이트
+src/features/fire.js         [고영민] 자유 기능: 포탄 발사 + 명중 판정 + 표적 쓰러짐
+src/features/trajectory.js   [고영민] 추가 기능: 탄도 예측선
+src/features/lighting.js     [한승우] 자유 기능: 낮/밤 전환 + 전조등 스포트라이트
 src/main.js              초기화, 입력, 렌더 루프
 textures/                생성한 텍스처 (ground, camo, metal, wood, target)
 tools/make_textures.py   텍스처 생성 스크립트
@@ -63,16 +66,24 @@ tools/make_textures.py   텍스처 생성 스크립트
 | 4 | 이미지 텍스처링 | 바닥은 `REPEAT` + UV 40배 반복 + mipmap(`LINEAR_MIPMAP_LINEAR`), 표적은 `CLAMP_TO_EDGE` (`gl-utils.js` `createTexture`) |
 | 5 | Phong 라이팅 | ambient + diffuse + specular, 재질별 계수 (금속 ks 0.9 / shininess 64, 흙 ks 0.02) (`shaders.js`, `scene.js` `MATERIALS`) |
 | 6 | 시점 전환 / 카메라 이동 | 3인칭 추적(지수 보간), 포신 좌표계에 붙은 조준경(FOV 22°), 마우스 궤도 카메라 (`camera.js`) |
-| 7 | 자유 기능 N개 | 팀원 A `features/fire.js` (포탄 발사), 팀원 B `features/lighting.js` (낮/밤 + 전조등) |
+| 7 | 자유 기능 N개 | 고영민 `features/fire.js` (포탄 발사 + 명중 판정), 한승우 `features/lighting.js` (낮/밤 + 전조등) |
 
-## HW 코드 재사용 내역 (보고서 "AI 활용 / 외부 자료"용)
+## HW 코드 재사용과 AI 활용
 
 - **HW1:** `drawRobotArm()` 의 계층 구조 패턴(frame 은 clone 으로 이어 붙이고 scale 은 geometry 에만 적용) → `tank.js`. `lookAt`, `perspective`, `clearDepth(0)` + `depthFunc(GREATER)` 깊이 규칙 → `camera.js`, `main.js`. gl-matrix 라이브러리.
 - **HW2:** `createSphere` → `geometry.js`. `createShader`, `createProgram`, `createTexture` → `gl-utils.js` (REPEAT·mipmap 추가). Ambient + Diffuse 셰이더 → `shaders.js` (specular, normal matrix 추가). `cameraMode` 분기와 `requestAnimationFrame` 루프 → `camera.js`, `main.js`.
 - **새로 작성:** 법선과 UV가 있는 24정점 큐브, 원기둥, 평면, Phong specular, normal matrix, 3인칭 보간 카메라, 조준경 카메라, 텍스처 생성 스크립트.
-- **AI 활용:** Claude(Claude Code)로 프로젝트 뼈대(위 파일들)를 생성했습니다. 보고서에는 팀원별로 실제 사용 범위와 직접 수정한 내용을 정확히 적어야 합니다.
+- **AI 활용:** Claude(Claude Code)로 프로젝트 뼈대(위 파일들)를 생성했습니다.
 
-## 팀원 B 자유 기능: 낮/밤 전환 + 전조등
+## 자유 기능 1: 포탄 발사 + 명중 판정 (고영민)
+
+- **발사:** 포신 행렬(`tank.barrelMatrix`)로 포구 위치와 발사 방향을 구하고, 60 m/s 로 발사합니다.
+- **비행:** 매 프레임 속도에 중력 9.8 m/s² 를 반영해 포물선으로 날아갑니다.
+- **명중 판정:** 표적판 Model 행렬의 역행렬로 포탄을 표적판 local 좌표로 옮긴 뒤, 이전 위치와 현재 위치를 잇는 선분이 표적판을 지나는지 검사합니다.
+- **표적 쓰러짐:** 명중하면 경첩 좌표계가 90° 회전해 기둥과 표적판이 함께 넘어갑니다.
+- **탄도 예측선 (추가 기능):** `p0 + v0·t + ½·g·t²` 로 궤적을 미리 계산해 점으로 표시합니다. 명중이 예상되면 빨간색, 아니면 노란색입니다.
+
+## 자유 기능 2: 낮/밤 전환 + 전조등 (한승우)
 
 - **N 낮/밤:** `LIGHTING` 의 태양빛·주변광·하늘색·안개 거리를 낮 값과 밤 값(`NIGHT_PRESET`) 사이에서 2초 동안 smoothstep 으로 보간합니다.
 - **L 전조등:** 차체 앞 좌/우에 스포트라이트 2개를 둡니다 (`shaders.js` 의 `uSpotPos[2]`, `uSpotDir[2]`).
@@ -95,10 +106,4 @@ tools/make_textures.py   텍스처 생성 스크립트
 
 - gl-matrix 3.4.3 (MIT License) - HW1 에서 제공된 파일
 - 텍스처: `tools/make_textures.py` 로 직접 생성 (외부 이미지 없음)
-- 외부 3D 모델: 사용하지 않음 (허용 1개 남아 있음)
-
-## 남은 작업 (TODO)
-
-- [ ] 팀원 A: Space로 포탄 발사(포물선), 표적 명중 판정, 표적 쓰러짐 (`target.fall` 0 → 1)
-- [x] 팀원 B: 낮/밤 전환 + 전조등 스포트라이트
-- [ ] 시연 영상 (30초 ~ 1분), 보고서 PDF
+- 외부 3D 모델: 사용하지 않음
